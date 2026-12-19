@@ -26,7 +26,7 @@
 		"@atproto/lex-json": "^0.1.11",
 		"@atproto/space": "^0.1.0",
 		"hono": "^4.13.27",
-		"jose": "^5.2.0"
+		"jose": "^6.1.3"
 	},
 	"devDependencies": {
 		"@arethetypeswrong/cli": "^0.18.2",
