@@ -4,10 +4,7 @@
  */
 
 import { ensureValidDid } from "@atproto/syntax";
-import {
-	oauthClientMetadataSchema,
-	type OAuthClientMetadata,
-} from "@atproto/oauth-types";
+import type { OAuthClientMetadata } from "@atproto/oauth-types";
 import type { ClientMetadata, OAuthStorage, JWK } from "./storage.js";
 
 export type { OAuthClientMetadata };
@@ -207,6 +204,9 @@ export class ClientResolver {
 			);
 		}
 
+		// The schema and the zod schemas it is built from are only needed when
+		// metadata is fetched, so they are imported here rather than at startup.
+		const { oauthClientMetadataSchema } = await import("@atproto/oauth-types");
 		let doc: OAuthClientMetadata;
 		try {
 			const json = await response.json();
