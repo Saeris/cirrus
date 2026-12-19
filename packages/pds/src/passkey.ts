@@ -9,17 +9,19 @@
  * 4. Passkey is stored in the Durable Object
  */
 
-import {
-	generateRegistrationOptions,
-	verifyRegistrationResponse,
-	generateAuthenticationOptions,
-	verifyAuthenticationResponse,
-} from "@simplewebauthn/server";
 import type {
 	AuthenticationResponseJSON,
 	RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import type { AccountDurableObject } from "./account-do";
+
+/**
+ * @simplewebauthn/server and the X.509/ASN.1 stack it pulls in are about a
+ * fifth of the Worker bundle, and only passkey requests use them. Importing
+ * them on first use lets a bundler put them in their own module, which the
+ * Worker evaluates on the first passkey request instead of at startup.
+ */
+const webauthn = () => import("@simplewebauthn/server");
 
 // Re-export for use by other modules (e.g., oauth.ts)
 export type { AuthenticationResponseJSON, RegistrationResponseJSON };
@@ -108,6 +110,7 @@ export async function initPasskeyRegistration(
 ): Promise<PasskeyRegistrationInit> {
 	const token = generateToken();
 	const expiresAt = Date.now() + TOKEN_TTL_MS;
+	const { generateRegistrationOptions } = await webauthn();
 
 	// Generate WebAuthn registration options
 	// We need to generate a challenge here so it's available when the user visits the URL
@@ -173,6 +176,7 @@ export async function getRegistrationOptions(
 	const existingPasskeys = await accountDO.account().listPasskeys();
 
 	// Generate fresh options with the stored challenge
+	const { generateRegistrationOptions } = await webauthn();
 	const options = await generateRegistrationOptions({
 		rpName: "Cirrus PDS",
 		rpID: pdsHostname,
@@ -215,6 +219,7 @@ export async function completePasskeyRegistration(
 
 	try {
 		// Verify the registration response
+		const { verifyRegistrationResponse } = await webauthn();
 		const verification = await verifyRegistrationResponse({
 			response,
 			expectedChallenge: tokenData.challenge,
@@ -263,6 +268,7 @@ export async function getAuthenticationOptions(
 	}
 
 	// Explicitly list credential IDs - more compatible than discoverable credentials
+	const { generateAuthenticationOptions } = await webauthn();
 	const options = await generateAuthenticationOptions({
 		rpID: pdsHostname,
 		userVerification: "preferred",
@@ -311,6 +317,7 @@ export async function verifyPasskeyAuthentication(
 		}
 
 		// Verify the authentication response
+		const { verifyAuthenticationResponse } = await webauthn();
 		const verification = await verifyAuthenticationResponse({
 			response,
 			expectedChallenge: challenge,
